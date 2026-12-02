@@ -58,3 +58,13 @@ shared_module('fprint-goodix521d', 'src/drv-goodix521d.c',
   # distro's TOD directory is never touched
   install: false)
 
+# Pairing (erase / key write / reflash). Deliberately NOT linked into the
+# libfprint module: fprintd never gets these code paths.
+pair = static_library('g521d-pair', 'src/g521d-pair.c', dependencies: core_dep,
+  gnu_symbol_visibility: 'hidden')
+pair_dep = declare_dependency(link_with: pair, dependencies: core_dep)
+executable('g521d-pair', 'tools/g521d-pair.c', dependencies: pair_dep)
+
+test('pair', executable('test-pair', 'tests/test-pair.c', dependencies: pair_dep),
+  env: {'G521D_FW_IMAGE': meson.project_source_root() /
+        'firmware/GFUSB_GM168SEC_APP_10034.bin'})
