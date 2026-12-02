@@ -1,0 +1,20 @@
+[project]
+name = "goodix-521d-driver"
+version = "0.1.0"
+description = "Drive the Goodix 27c6:521d fingerprint sensor on current firmware, without rollback or system interference"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "crccheck>=1.3.1",
+    "crcmod>=1.7",
+    "pycryptodome>=3.23.0",
+    "python-periphery>=2.4.1",
+    "pyusb>=1.3.1",
+    "spidev>=3.8",
+]
+
+[dependency-groups]
+dev = [
+    "capstone>=5.0.9",
+    "pefile>=2024.8.26",
+]

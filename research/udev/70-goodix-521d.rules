@@ -1,0 +1,9 @@
+# Goodix 27c6:521d fingerprint sensor (ASUS ROG Zephyrus G14 GA401QM).
+# Grants the logged-in seat user raw USB access so the R&D scripts in
+# capture/ run without sudo. Touches nothing else: libfprint/fprintd/PAM
+# are unaffected (fprintd has no driver for this device).
+#
+# Install:  sudo install -m644 udev/70-goodix-521d.rules /etc/udev/rules.d/
+#           sudo udevadm control --reload && sudo udevadm trigger -s usb
+# Remove:   sudo rm /etc/udev/rules.d/70-goodix-521d.rules (then reload+trigger)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="27c6", ATTRS{idProduct}=="521d", TAG+="uaccess"
