@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="561" height="382" viewBox="0 0 561 382" role="img" aria-label="fprintd · enrol and verify">
+<rect width="561" height="382" rx="10" fill="#0d1117" stroke="#30363d"/>
+<path d="M0 10a10 10 0 0 1 10-10h541a10 10 0 0 1 10 10v24h-561z" fill="#161b22"/>
+<line x1="0" y1="34" x2="561" y2="34" stroke="#30363d"/>
+<circle cx="20" cy="17" r="6" fill="#ff5f57"/>
+<circle cx="40" cy="17" r="6" fill="#febc2e"/>
+<circle cx="60" cy="17" r="6" fill="#28c840"/>
+<text x="280.5" y="22" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12.5" text-anchor="middle">fprintd · enrol and verify</text>
+<text x="20" y="58" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#7ee787">$</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#e6edf3">fprintd-enroll -f right-index-finger</tspan></text>
+<text x="20" y="78" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Using device /net/reactivated/Fprint/Device/0</tspan></text>
+<text x="20" y="98" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Enrolling right-index-finger finger.</tspan></text>
+<text x="20" y="118" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Enroll result: </tspan><tspan fill="#3fb950">enroll-stage-passed</tspan></text>
+<text x="20" y="138" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#8b949e">  … 8 centre touches, then 8 that must add new area …</tspan></text>
+<text x="20" y="158" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Enroll result: </tspan><tspan fill="#d29922">enroll-remove-and-retry</tspan><tspan fill="#c9d1d9">   </tspan><tspan fill="#8b949e"># phase 2 wants new area</tspan></text>
+<text x="20" y="178" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Enroll result: </tspan><tspan fill="#3fb950">enroll-stage-passed</tspan></text>
+<text x="20" y="198" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Enroll result: </tspan><tspan fill="#79c0ff">enroll-completed</tspan></text>
+<text x="20" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"></text>
+<text x="20" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#7ee787">$</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#e6edf3">fprintd-verify</tspan></text>
+<text x="20" y="258" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Using device /net/reactivated/Fprint/Device/0</tspan></text>
+<text x="20" y="278" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Listing enrolled fingers:</tspan></text>
+<text x="20" y="298" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9"> - #0: right-index-finger</tspan></text>
+<text x="20" y="318" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Verify started!</tspan></text>
+<text x="20" y="338" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Verifying: right-index-finger</tspan></text>
+<text x="20" y="358" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">Verify result: </tspan><tspan fill="#3fb950">verify-match (done)</tspan></text>
+</svg>

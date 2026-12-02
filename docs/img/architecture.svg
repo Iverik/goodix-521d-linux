@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img" aria-label="Architecture: PAM and fprintd load the goodix521d TOD module, which talks TLS-PSK over USB to the sensor">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8b949e"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #c9d1d9; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace; }
+      .t { font-size: 14px; font-weight: 600; fill: #e6edf3; }
+      .s { font-size: 12px; fill: #8b949e; }
+      .h { font-size: 11px; font-weight: 600; letter-spacing: .08em; fill: #8b949e; }
+      .l { stroke: #8b949e; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="880" height="470" rx="12" fill="#0d1117" stroke="#30363d"/>
+
+  <!-- host column -->
+  <text x="32" y="38" class="h">HOST · LINUX</text>
+  <rect x="32" y="52" width="420" height="48" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="48" y="74" class="t">PAM</text>
+  <text x="48" y="91" class="s">sudo · polkit · SDDM login · Plasma lock screen</text>
+
+  <rect x="32" y="122" width="420" height="48" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="48" y="144" class="t">fprintd + libfprint (TOD)</text>
+  <text x="48" y="161" class="s">distro packages, unmodified · stores enrolled templates</text>
+
+  <rect x="32" y="192" width="420" height="168" rx="8" fill="#0f2a1a" stroke="#2ea043"/>
+  <text x="48" y="215" class="t">libfprint-goodix521d.so</text>
+  <text x="300" y="215" class="s">this project</text>
+  <rect x="48" y="228" width="190" height="56" rx="6" fill="#161b22" stroke="#30363d"/>
+  <text x="60" y="250" class="t" style="font-size:13px">Session</text>
+  <text x="60" y="268" class="s">OpenSSL TLS 1.2 PSK server</text>
+  <rect x="250" y="228" width="186" height="56" rx="6" fill="#161b22" stroke="#30363d"/>
+  <text x="262" y="250" class="t" style="font-size:13px">Matcher</text>
+  <text x="262" y="268" class="s">SIFT + RANSAC (OpenCV)</text>
+  <rect x="48" y="294" width="388" height="52" rx="6" fill="#161b22" stroke="#30363d"/>
+  <text x="60" y="315" class="t" style="font-size:13px">Image pipeline</text>
+  <text x="60" y="333" class="s">64×80 frames → log flat-field (per-device FPN) → coverage gate</text>
+
+  <rect x="32" y="382" width="200" height="60" rx="8" fill="#161b22" stroke="#30363d" stroke-dasharray="4 3"/>
+  <text x="48" y="404" class="t" style="font-size:13px">/var/lib/fprint/goodix521d</text>
+  <text x="48" y="422" class="s mono" style="font-size:11.5px">psk.bin  (0600, root)</text>
+  <text x="48" y="436" class="s mono" style="font-size:11.5px">calibration.bin</text>
+
+  <rect x="252" y="382" width="200" height="60" rx="8" fill="#161b22" stroke="#30363d" stroke-dasharray="4 3"/>
+  <text x="268" y="404" class="t" style="font-size:13px">g521d-pair</text>
+  <text x="268" y="422" class="s">one-time, run as root</text>
+  <text x="268" y="436" class="s">key write + same-version reflash</text>
+
+  <path d="M242 100v22M242 170v22" class="l" marker-end="url(#a)"/>
+  <path d="M132 360v22" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- sensor column -->
+  <text x="610" y="38" class="h">SENSOR · GOODIX 27c6:521d</text>
+  <rect x="610" y="52" width="238" height="308" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="626" y="76" class="t">MCU</text>
+  <rect x="626" y="90" width="206" height="52" rx="6" fill="#0d1117" stroke="#30363d"/>
+  <text x="638" y="111" class="t" style="font-size:13px">App firmware</text>
+  <text x="638" y="129" class="s mono" style="font-size:11.5px">GFUSB_GM168SEC_APP_10034</text>
+  <rect x="626" y="152" width="206" height="52" rx="6" fill="#0d1117" stroke="#30363d"/>
+  <text x="638" y="173" class="t" style="font-size:13px">TLS client · PSK</text>
+  <text x="638" y="191" class="s">write-only; host reads a hash</text>
+  <rect x="626" y="214" width="206" height="52" rx="6" fill="#0d1117" stroke="#30363d"/>
+  <text x="638" y="235" class="t" style="font-size:13px">Sensor array</text>
+  <text x="638" y="253" class="s">≈3×4 mm · 62×78 active px</text>
+  <rect x="626" y="276" width="206" height="68" rx="6" fill="#0d1117" stroke="#30363d" stroke-dasharray="4 3"/>
+  <text x="638" y="297" class="t" style="font-size:13px">IAP bootloader</text>
+  <text x="638" y="315" class="s">MILAN_GM168SEC_IAP_10007</text>
+  <text x="638" y="332" class="s">never written</text>
+
+  <!-- links -->
+  <path d="M452 256H604" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="528" y="238" class="s" text-anchor="middle">USB bulk</text>
+  <text x="528" y="276" class="s mono" text-anchor="middle" style="font-size:10.5px">PSK-AES128-CBC-SHA256</text>
+  <text x="528" y="290" class="s" text-anchor="middle">frames encrypted</text>
+  <path d="M452 412H729V366" class="l" marker-end="url(#a)" stroke-dasharray="5 4"/>
+  <text x="472" y="436" class="s">pairing: erase app → IAP → write key → reflash 10034</text>
+</svg>

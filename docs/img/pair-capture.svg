@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="561" height="362" viewBox="0 0 561 362" role="img" aria-label="pairing status · encrypted capture">
+<rect width="561" height="362" rx="10" fill="#0d1117" stroke="#30363d"/>
+<path d="M0 10a10 10 0 0 1 10-10h541a10 10 0 0 1 10 10v24h-561z" fill="#161b22"/>
+<line x1="0" y1="34" x2="561" y2="34" stroke="#30363d"/>
+<circle cx="20" cy="17" r="6" fill="#ff5f57"/>
+<circle cx="40" cy="17" r="6" fill="#febc2e"/>
+<circle cx="60" cy="17" r="6" fill="#28c840"/>
+<text x="280.5" y="22" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12.5" text-anchor="middle">pairing status · encrypted capture</text>
+<text x="20" y="58" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#7ee787">$</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#e6edf3">sudo g521d-pair status</tspan></text>
+<text x="20" y="78" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">firmware: </tspan><tspan fill="#79c0ff">GFUSB_GM168SEC_APP_10034</tspan></text>
+<text x="20" y="98" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">sensor key hash: 30f9afec0c530ecb…</tspan></text>
+<text x="20" y="118" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">state: </tspan><tspan fill="#3fb950">paired with /var/lib/fprint/goodix521d/psk.bin</tspan></text>
+<text x="20" y="138" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"></text>
+<text x="20" y="158" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#7ee787">$</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#e6edf3">sudo g521d-capture --sessions 3 --frames 2</tspan></text>
+<text x="20" y="178" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">session 0: GFUSB_GM168SEC_APP_10034, setup </tspan><tspan fill="#d2a8ff">544 ms</tspan></text>
+<text x="20" y="198" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">  finger frame 0: mean=  4089 sat=0.970 (56 ms)</tspan></text>
+<text x="20" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">  finger frame 1: mean=  4089 sat=0.970 (56 ms)</tspan></text>
+<text x="20" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">  clear  frame 2: mean=  1856 sat=0.000 (56 ms)</tspan></text>
+<text x="20" y="258" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">session 1: GFUSB_GM168SEC_APP_10034, setup </tspan><tspan fill="#d2a8ff">540 ms</tspan></text>
+<text x="20" y="278" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#8b949e">  …</tspan></text>
+<text x="20" y="298" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#c9d1d9">session 2: GFUSB_GM168SEC_APP_10034, setup </tspan><tspan fill="#d2a8ff">540 ms</tspan></text>
+<text x="20" y="318" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#8b949e">  …</tspan></text>
+<text x="20" y="338" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="13.5" xml:space="preserve"><tspan fill="#3fb950">3/3 sessions OK</tspan></text>
+</svg>
