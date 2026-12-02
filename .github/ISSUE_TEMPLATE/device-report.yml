@@ -1,0 +1,44 @@
+name: Device report
+description: Tell us whether the driver works on your laptop.
+labels: [device-report]
+body:
+  - type: input
+    id: laptop
+    attributes:
+      label: Laptop model
+      placeholder: ASUS ROG Zephyrus G14 GA401QM
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and version
+      placeholder: Ubuntu 26.04
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `lsusb | grep 27c6` and `sudo g521d-pair status`
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How far did it get?
+      options:
+        - Works (enrol and verify)
+        - Enrols, but verify is unreliable
+        - Pairing failed
+        - Calibration failed
+        - Install failed
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details and logs
+      description: For fprintd problems, `journalctl -u fprintd -b --no-pager | tail -100`. Do not attach key files or fingerprint images.
+      render: text
