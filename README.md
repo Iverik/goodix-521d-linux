@@ -179,6 +179,10 @@ This project was built with heavy use of Claude (Anthropic) as a coding and reve
 
 If you are deciding whether to trust a tool that erases and reflashes your sensor, weigh that accordingly: read `src/g521d-pair.c` and `tools/g521d-pair.c` (about 600 lines together) before you run it.
 
+## Contributing
+
+Work happens on `dev`; `main` only changes through pull requests that pass CI, and releases are built and published by CI from a tag. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+
 ## Thanks
 
 - [goodix-fp-linux-dev/goodix-fp-dump](https://github.com/goodix-fp-linux-dev/goodix-fp-dump) for the protocol framing and the original `52xd` work this builds on.

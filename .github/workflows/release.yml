@@ -1,0 +1,62 @@
+name: Release
+
+# Push a tag vX.Y.Z on main. CI builds the archive from that commit, runs the
+# install round trip on it, and publishes the GitHub release with the notes
+# from CHANGELOG.md. Nothing is uploaded from a developer machine.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test release archive
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: tests/ci/deps.sh
+      - name: Tag is on main and matches meson.build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::tag is not on main"; exit 1; }
+          version=$(sed -n "s/^  version: '\(.*\)',$/\1/p" meson.build)
+          [ "v$version" = "$GITHUB_REF_NAME" ] \
+            || { echo "::error::tag $GITHUB_REF_NAME != meson.build version $version"; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.md \
+            || { echo "::error::no CHANGELOG.md section for $version"; exit 1; }
+      - run: scripts/make-release.sh dist
+      - run: tests/install-test.sh dist/goodix521d-ubuntu26.04-amd64.tar.gz
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} /^\[.*\]: / {f=0} f' \
+            CHANGELOG.md > dist/notes.md
+          cat dist/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag \
+            dist/goodix521d-ubuntu26.04-amd64.tar.gz dist/SHA256SUMS

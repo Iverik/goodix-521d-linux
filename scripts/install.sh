@@ -40,8 +40,13 @@ else
 fi
 
 reload_fprintd() {
+  if [[ ! -d /run/systemd/system ]]; then
+    echo "systemd is not running: restart fprintd yourself to pick up the change"
+    return
+  fi
   systemctl daemon-reload
-  # D-Bus activated: the next client starts it with the new configuration
+  # D-Bus activated: the next client starts it with the new configuration.
+  # Stopping a unit that is not running is not an error worth reporting.
   systemctl stop fprintd.service 2>/dev/null || true
 }
 
@@ -67,7 +72,10 @@ do_install() {
   local distro_tod m
   distro_tod=$(dirname "$tod_lib")/libfprint-2/tod-1
   for m in "$distro_tod"/lib*.so; do
-    [[ -e $m ]] && ln -sfn "$m" "$module_dir/" && echo "keeping distro TOD driver $(basename "$m")"
+    if [[ -e $m ]]; then
+      ln -sfn "$m" "$module_dir/"
+      echo "keeping distro TOD driver $(basename "$m")"
+    fi
   done
   for t in "${tools[@]}"; do install -m 0755 "$tool_src/$t" "$bin_dir/$t"; done
   install -d -m 0700 "$state_dir"
@@ -83,6 +91,12 @@ Environment=OMP_NUM_THREADS=1
 EOF
   chmod 0644 "$dropin"
   reload_fprintd   # fprintd must not hold the sensor while we pair/calibrate
+
+  # CI has no sensor: G521D_SKIP_DEVICE=1 stops after installing files
+  if [[ ${G521D_SKIP_DEVICE:-0} == 1 ]]; then
+    say "G521D_SKIP_DEVICE=1: not pairing or calibrating"
+    return
+  fi
 
   say "pairing the sensor with a private key"
   if "$bin_dir/g521d-pair" status >/dev/null 2>&1; then
@@ -117,9 +131,13 @@ do_uninstall() {
   fi
   say "removing driver files"
   rm -f "$dropin" "$module_dir/libfprint-goodix521d.so" "$state_dir/calibration.bin"
-  [[ -d $module_dir ]] && find "$module_dir" -maxdepth 1 -type l -delete
+  if [[ -d $module_dir ]]; then
+    find "$module_dir" -maxdepth 1 -type l -delete
+  fi
   # g521d-pair stays while the sensor is paired, so it can be unpaired later
-  [[ ${1:-} == --unpair ]] && for t in "${tools[@]}"; do rm -f "$bin_dir/$t"; done
+  if [[ ${1:-} == --unpair ]]; then
+    for t in "${tools[@]}"; do rm -f "$bin_dir/$t"; done
+  fi
   rmdir "$dropin_dir" "$module_dir" 2>/dev/null || true
   reload_fprintd
   echo "fprintd is back to its stock configuration."

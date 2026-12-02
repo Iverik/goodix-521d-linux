@@ -68,3 +68,6 @@ executable('g521d-pair', 'tools/g521d-pair.c', dependencies: pair_dep)
 test('pair', executable('test-pair', 'tests/test-pair.c', dependencies: pair_dep),
   env: {'G521D_FW_IMAGE': meson.project_source_root() /
         'firmware/GFUSB_GM168SEC_APP_10034.bin'})
+test('fuzz', executable('test-fuzz', 'tests/test-fuzz.c',
+  dependencies: [core_dep, match_dep], link_language: 'cpp'),
+  timeout: 300)
