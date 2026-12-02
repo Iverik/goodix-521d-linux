@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to this project. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Pull-request CI: sanitizer builds with a fuzz test for every parser of
+  device and template bytes, an install/uninstall round trip of the release
+  archive in an Ubuntu 26.04 container, PAM generator tests, and a firmware
+  extraction check against ASUS's live download.
+- CodeQL scanning (security-extended) of the C, Python and workflow code.
+- Dependabot version updates for GitHub Actions and the research Python
+  environment. Actions are pinned to commit SHAs.
+- Releases are built, tested and published by CI from a version tag.
+- `dev` branch, contribution guide, issue and pull-request templates.
+
+### Changed
+- `install.sh` skips the fprintd reload, with a message, when systemd is not
+  running, and `G521D_SKIP_DEVICE=1` installs files without pairing or
+  calibrating (used by CI).
+
+## [0.1.1] - 2026-12-02
+
+### Fixed
+- `install.sh` reported `libfprint-2-tod1` as missing on every system:
+  `ldconfig -p | grep -q` fails under `pipefail` when grep exits early.
+
+## [0.1.0] - 2026-12-02
+
+First public release.
+
+[Unreleased]: https://github.com/Iverik/goodix-521d-linux/compare/v0.1.1...dev
+[0.1.1]: https://github.com/Iverik/goodix-521d-linux/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Iverik/goodix-521d-linux/releases/tag/v0.1.0
