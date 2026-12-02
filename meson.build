@@ -41,3 +41,20 @@ executable('g521d-eval', 'tools/g521d-eval.c', dependencies: match_dep,
 executable('g521d-calibrate', 'tools/g521d-calibrate.c',
   dependencies: [core_dep, match_dep], link_language: 'cpp')
 
+# The libfprint TOD module. Install with scripts/install.sh; test in isolation
+# with scripts/fp-example.sh.
+tod = dependency('libfprint-2-tod-1')
+shared_module('fprint-goodix521d', 'src/drv-goodix521d.c',
+  name_prefix: 'lib',  # loader only picks up lib*.so
+  dependencies: [core_dep, match_dep, tod, dependency('libfprint-2'),
+                 dependency('gmodule-2.0')],
+  link_language: 'cpp',
+  c_args: ['-DG_LOG_DOMAIN="libfprint-goodix521d"'],
+  gnu_symbol_visibility: 'hidden',
+  # never unload: GTypes registered here and library threads must outlive
+  # libfprint's dlclose() at context teardown
+  link_args: ['-Wl,-z,nodelete'],
+  # not installed by meson: scripts/install.sh puts it under /usr/local so the
+  # distro's TOD directory is never touched
+  install: false)
+
