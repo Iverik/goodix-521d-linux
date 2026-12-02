@@ -53,7 +53,10 @@ firmware() {
 
 do_install() {
   [[ -f $module_src ]] || die "$module_src missing: build first (meson setup build && meson compile -C build)"
-  ldconfig -p | grep -q libfprint-2-tod.so.1 \
+  # no 'ldconfig | grep -q' here: grep exiting early SIGPIPEs ldconfig,
+  # which pipefail reports as failure
+  tod_lib=$(ldconfig -p | awk '/libfprint-2-tod\.so\.1 / {p = $NF} END {print p}')
+  [[ -n $tod_lib ]] \
     || die "libfprint-2-tod1 is not installed (apt install fprintd libfprint-2-tod1)"
   command -v fprintd-enroll >/dev/null || die "fprintd is not installed (apt install fprintd)"
 
@@ -61,9 +64,8 @@ do_install() {
   install -D -m 0644 "$module_src" "$module_dir/libfprint-goodix521d.so"
   # FP_TOD_DRIVERS_DIR replaces libfprint's default TOD directory, so link
   # any distro TOD drivers in here to keep them loading.
-  local lib distro_tod m
-  lib=$(ldconfig -p | awk '/libfprint-2-tod\.so\.1 /{print $NF; exit}')
-  distro_tod=$(dirname "$lib")/libfprint-2/tod-1
+  local distro_tod m
+  distro_tod=$(dirname "$tod_lib")/libfprint-2/tod-1
   for m in "$distro_tod"/lib*.so; do
     [[ -e $m ]] && ln -sfn "$m" "$module_dir/" && echo "keeping distro TOD driver $(basename "$m")"
   done

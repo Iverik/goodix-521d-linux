@@ -56,7 +56,7 @@ gen_kde() {
   done < "$vendor/kde"
 }
 
-ours() { [[ -f $1 ]] && head -1 "$1" | grep -qF "$marker"; }
+ours() { [[ -f $1 ]] && [[ $(head -n 1 "$1") == "$marker"* ]]; }
 
 case "${1:-}" in
   show)
