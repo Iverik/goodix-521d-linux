@@ -2,40 +2,109 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+    branches: [main, dev]
+  schedule:
+    - cron: "0 6 * * 1"   # weekly: catches ASUS moving the firmware download
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: Build and test (Ubuntu 26.04)
+    name: Build and unit tests
     runs-on: ubuntu-latest
     container: ubuntu:26.04
     steps:
-      - name: Install build dependencies
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates git meson ninja-build pkg-config gcc g++ \
-            libgio-2.0-dev libgusb-dev libssl-dev \
-            libfprint-2-dev libfprint-2-tod-dev \
-            libopencv-core-dev libopencv-imgproc-dev \
-            libopencv-features2d-dev libopencv-calib3d-dev \
-            shellcheck
-      - uses: actions/checkout@v4
-      - name: Build
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: tests/ci/deps.sh
+      - name: Build (warnings are errors)
         run: |
           meson setup build --buildtype=release
           meson compile -C build
-      - name: Unit tests
-        run: meson test -C build --print-errorlogs
+      - run: meson test -C build --print-errorlogs
       - name: Module exports only the TOD entry point
         run: |
-          nm -D --defined-only build/libfprint-goodix521d.so | grep -E ' T ' > exports.txt
-          cat exports.txt
-          test "$(grep -c . exports.txt)" -eq 1
-          grep -q fpi_tod_shared_driver_get_type exports.txt
-      - name: Shellcheck
-        run: shellcheck scripts/*.sh
+          nm -D --defined-only build/libfprint-goodix521d.so | grep ' T ' | tee exports.txt
+          test "$(wc -l < exports.txt)" -eq 1
+          grep -q ' T fpi_tod_shared_driver_get_type$' exports.txt
+      - name: Pairing code is not linked into the module
+        run: |
+          if nm build/libfprint-goodix521d.so | grep -E 'g521d_(pair|wb_wrap|fw_)'; then exit 1; fi
+
+  sanitizers:
+    name: ASan/UBSan and fuzzing
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: tests/ci/deps.sh
+      - run: |
+          meson setup build -Db_sanitize=address,undefined -Db_lundef=false
+          meson compile -C build
+      - name: Unit tests and 200k fuzz iterations
+        env:
+          G521D_FUZZ_ITERS: "200000"
+          ASAN_OPTIONS: detect_leaks=0
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: meson test -C build --print-errorlogs
+
+  install:
+    name: Release archive install round trip
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: tests/ci/deps.sh
+      - run: scripts/make-release.sh dist
+      - run: tests/install-test.sh dist/goodix521d-ubuntu26.04-amd64.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-archive
+          path: dist/
+          retention-days: 14
+
+  scripts:
+    name: Shell scripts and PAM generator
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends shellcheck >/dev/null
+      - run: shellcheck scripts/*.sh tests/*.sh tests/ci/*.sh
+      - run: tests/pam-test.sh
+
+  firmware:
+    name: Firmware download and extraction
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: tests/ci/deps.sh
+      - name: Download from ASUS and check all three SHA-256 pins
+        run: scripts/fetch-firmware.sh
+      - name: Reframe the real image (the pair test must not skip)
+        run: |
+          meson setup build
+          meson compile -C build test-pair
+          meson test -C build pair --print-errorlogs -v | tee pair.log
+          if grep -q SKIP pair.log; then exit 1; fi
+
+  pr-title:
+    name: Conventional commit title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE"
+          re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^A-Z].{0,68}$'
+          [[ $TITLE =~ $re ]] \
+            || { echo "::error::PR title must be a Conventional Commit, e.g. 'fix(install): ...'"; exit 1; }
