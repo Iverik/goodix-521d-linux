@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (Ubuntu 26.04)
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git meson ninja-build pkg-config gcc g++ \
+            libgio-2.0-dev libgusb-dev libssl-dev \
+            libfprint-2-dev libfprint-2-tod-dev \
+            libopencv-core-dev libopencv-imgproc-dev \
+            libopencv-features2d-dev libopencv-calib3d-dev \
+            shellcheck
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          meson setup build --buildtype=release
+          meson compile -C build
+      - name: Unit tests
+        run: meson test -C build --print-errorlogs
+      - name: Module exports only the TOD entry point
+        run: |
+          nm -D --defined-only build/libfprint-goodix521d.so | grep -E ' T ' > exports.txt
+          cat exports.txt
+          test "$(grep -c . exports.txt)" -eq 1
+          grep -q fpi_tod_shared_driver_get_type exports.txt
+      - name: Shellcheck
+        run: shellcheck scripts/*.sh
