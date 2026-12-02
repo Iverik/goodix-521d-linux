@@ -22,3 +22,22 @@ core_dep = declare_dependency(link_with: core,
 executable('g521d-capture', 'tools/g521d-capture.c', dependencies: core_dep)
 
 test('proto', executable('test-proto', 'tests/test-proto.c', dependencies: core_dep))
+# OpenCV: Ubuntu ships opencv4.pc only in the libopencv-dev metapackage, so
+# link the three modules we use directly.
+cpp = meson.get_compiler('cpp')
+opencv = declare_dependency(
+  include_directories: include_directories('/usr/include/opencv4', is_system: true),
+  dependencies: [cpp.find_library('opencv_core'), cpp.find_library('opencv_imgproc'),
+                 cpp.find_library('opencv_features2d'), cpp.find_library('opencv_calib3d')])
+
+match = static_library('g521d-match', 'src/g521d-match.cpp',
+  dependencies: [glib, opencv], gnu_symbol_visibility: 'hidden', pic: true)
+match_dep = declare_dependency(link_with: match,
+  include_directories: include_directories('src'), dependencies: [glib, opencv])
+
+executable('g521d-eval', 'tools/g521d-eval.c', dependencies: match_dep,
+  link_language: 'cpp')
+
+executable('g521d-calibrate', 'tools/g521d-calibrate.c',
+  dependencies: [core_dep, match_dep], link_language: 'cpp')
+
