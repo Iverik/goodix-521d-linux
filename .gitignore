@@ -1,0 +1,22 @@
+# build output
+/build*/
+/dist/
+
+# proprietary firmware: fetched by scripts/fetch-firmware.sh, never committed
+/firmware/
+
+# keys, calibration, captures: device secrets and biometric data
+secrets/
+captures/
+*.bin
+*.f32
+*.pgm
+*.pcap
+*.pcapng
+
+# research tooling
+research/_upstream/
+research/_vendor/
+__pycache__/
+*.py[oc]
+.venv/
