@@ -39,7 +39,14 @@ titles follow the same format and CI checks them.
 
 1. On `dev`: bump `version` in `meson.build`, move the `Unreleased` entries in
    `CHANGELOG.md` under the new version, open a pull request to `main`.
-2. Merge once CI is green.
+2. Merge once CI is green, then do a dry run from `main`:
+   ```sh
+   gh workflow run release.yml --ref main
+   ```
+   It runs every release check, builds and install-tests the archive, and
+   publishes and deletes a draft release. No tag is created. A real tag
+   cannot be moved or deleted, so a failure found here costs nothing, while
+   one found after tagging costs a version number.
 3. Tag `main` and push the tag:
    ```sh
    git switch main && git pull

@@ -15,7 +15,15 @@ All notable changes to this project. The format follows
 - Dependabot version updates for GitHub Actions and the research Python
   environment. Actions are pinned to commit SHAs.
 - Releases are built, tested and published by CI from a version tag.
+- Manual release dry run: every release check, the build and a draft
+  release that is deleted again. Pull requests touching the release inputs
+  run the build half.
 - `dev` branch, contribution guide, issue and pull-request templates.
+
+### Fixed
+- The release workflow checked out the tag without git history (git was not
+  yet installed in the container), so its "tag is on main" check could never
+  pass.
 
 ### Changed
 - `install.sh` skips the fprintd reload, with a message, when systemd is not
