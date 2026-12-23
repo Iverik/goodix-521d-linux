@@ -6,6 +6,16 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+### Changed
+- New matcher: compares whole images instead of SIFT keypoints. On the same
+  public fingerprints it recognises the right finger more often (52% instead
+  of 31% of the touches) and accepts a wrong one less often (1 in 16,000
+  instead of 1 in 1,700). **Enrol your fingers again after updating:** prints
+  enrolled with earlier versions no longer match, and the driver logs why.
+- Templates hold a contrast-normalised image of each press instead of SIFT
+  descriptors.
+- OpenCV and a C++ compiler are no longer needed.
+
 ## [0.1.2] - 2026-12-25
 
 ### Added

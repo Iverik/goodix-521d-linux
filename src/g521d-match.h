@@ -1,12 +1,14 @@
-/* Image preprocessing + SIFT/RANSAC matching for the 62x78 active area.
+/* Matching for the 62x78 active area, about 3 x 4 mm of a finger.
  *
- * Port of analysis/preprocess.py + analysis/eval_matcher.py:
+ * That holds a handful of minutiae at most, so whole images are compared:
  *   crop dead border -> log(x+1) - FPN (log-domain fixed pattern)
- *   -> local mean/variance normalisation (sigma 4) -> blur 0.7 -> x3 cubic
- *   -> u8 (1st..99th percentile) -> SIFT keypoints/descriptors.
- * Score = RANSAC partial-affine inlier count (scale-checked), max of both
- * match directions. Offline result on the 3x10 dataset: impostor max 4,
- * genuine median 16.
+ *   -> local mean/variance normalisation (sigma 6) -> blur 0.7 -> i8.
+ * Two such views are laid over each other in every rotation up to 30 degrees
+ * and every shift that leaves at least 35% in common, and the alignment with
+ * the best correlation for its size is kept. Correlation alone does not tell
+ * fingers apart: parallel ridges line up on any finger. The score is therefore
+ * the phase correlation of the common part, which only rises if ridges of all
+ * directions and distances agree, times the square root of its size.
  */
 #pragma once
 
@@ -22,21 +24,18 @@ G_BEGIN_DECLS
 void g521d_log_active (const float *frame /* 5120 */,
                        float       *out   /* G521D_ACTIVE_PIXELS */);
 
-/* Feature set of one press, serialized:
- *   "G521DF01" | u32 n | n x (f32 x, f32 y, u8 desc[128])  (little-endian)
- * frame: one raw 64x80 frame of the press; fpn_log: active-area
- * log-domain fixed pattern (mean of g521d_log_active over many presses of
- * SEVERAL fingers). Returns NULL only on allocation-level failure. */
-GBytes *g521d_features_extract (const float *frame, const float *fpn_log);
+/* One press prepared for matching, serialized:
+ *   "G521DV01" | f32 contrast (little-endian) | i8 image[G521D_ACTIVE_PIXELS]
+ * frame: raw 64x80; fpn_log: active-area log-domain fixed pattern (mean of
+ * g521d_log_active over many presses of SEVERAL fingers). */
+GBytes *g521d_view_new (const float *frame, const float *fpn_log);
 
-guint g521d_features_count (GBytes *features);
+/* Strength of the ridges before normalisation (RMS, log domain): low for a
+ * dry or barely touching finger. 0 if the view is malformed. */
+float g521d_view_contrast (GBytes *view);
 
-/* Inlier score between two feature sets (0 = no consistent match). */
-guint g521d_features_score (GBytes *a, GBytes *b);
-
-/* Preprocessed u8 image (for debugging/visualisation), 3x upscaled.
- * Returns width*height bytes; free with g_free. */
-guint8 *g521d_preprocess_u8 (const float *frame, const float *fpn_log,
-                             int *width, int *height);
+/* How alike two views are; 0 if one is malformed. overlap (optional): share
+ * of the image the two have in common in the best alignment. */
+float g521d_view_score (GBytes *a, GBytes *b, float *overlap);
 
 G_END_DECLS

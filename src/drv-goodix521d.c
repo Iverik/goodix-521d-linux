@@ -24,14 +24,14 @@
  * touches that must add new area (the sensor only sees ~3x4 mm). */
 #define NR_ENROLL_STAGES     16
 #define CENTRE_STAGES        8
-#define NOVEL_MAX            30   /* phase 2: best score vs stored > this = same spot */
-/* Accept if best score > this. Wrong fingers, one frame per press: max 5
- * over 80 live touches, 6 in another user's replay; genuine misses cluster
- * just below 10. */
-#define ACCEPT_INLIERS       7
-#define MIN_KEYPOINTS        60   /* fewer = partial/poor press, ask to retry */
+#define MAX_ENROLL_OVERLAP   0.85f /* phase 2: more in common with a stored touch = same spot */
+/* Accept if best score > this. Of 130,338 touches of other fingers (80
+ * fingers of public databases, cut to this sensor's area, against 15 stored
+ * touches each) 8 got past it: one in 16,000. */
+#define ACCEPT_SCORE         26.5f
+#define MIN_CONTRAST         0.012f /* weaker ridges = barely touching, ask to retry */
 #define MAX_UNCOVERED        0.08 /* fraction of 6x6 blocks not under the finger */
-#define TEMPLATE_VERSION     1
+#define TEMPLATE_VERSION     2
 #define TEMPLATE_TYPE        "(qaay)"
 #define CALIBRATION_ENV      "G521D_CALIBRATION"
 #define CALIBRATION_DEFAULT  "/var/lib/fprint/goodix521d/calibration.bin"
@@ -47,7 +47,7 @@ struct _FpiDeviceGoodix521d
   gboolean      session_dirty;
   float         fpn[G521D_ACTIVE_PIXELS];
   gboolean      have_fpn;
-  GPtrArray    *enroll_feats;
+  GPtrArray    *enroll_views;
 };
 
 G_DEFINE_TYPE (FpiDeviceGoodix521d, fpi_device_goodix521d, FP_TYPE_DEVICE)
@@ -122,14 +122,14 @@ dump_frame (const float *frame)
     fp_dbg ("dumped %s", path);
 }
 
-/* task_data: GINT_TO_POINTER (wait_for_lift). Returns GBytes features. */
+/* task_data: GINT_TO_POINTER (wait_for_lift). Returns a view (g521d-match.h). */
 static void
 capture_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *c)
 {
   FpiDeviceGoodix521d *self = source;
   gboolean wait_lift = GPOINTER_TO_INT (task_data);
   g_autoptr(GError) error = NULL;
-  g_autoptr(GBytes) feats = NULL;
+  g_autoptr(GBytes) view = NULL;
   g_autofree float *frame = g_new (float, G521D_PIXELS);
   guint16 px[G521D_PIXELS];
 
@@ -154,19 +154,14 @@ capture_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *
                                                            "Cover the whole sensor"));
       return;
     }
-  feats = g521d_features_extract (frame, self->fpn);
-  if (!feats)
-    {
-      g_set_error (&error, G521D_ERROR, G521D_ERROR_STATE, "feature extraction failed");
-      goto fail;
-    }
-  fp_dbg ("press captured: %u keypoints", g521d_features_count (feats));
-  if (g521d_features_count (feats) < MIN_KEYPOINTS)
+  view = g521d_view_new (frame, self->fpn);
+  fp_dbg ("press captured: ridge contrast %.3f", g521d_view_contrast (view));
+  if (g521d_view_contrast (view) < MIN_CONTRAST)
     {
       g_task_return_error (task, fpi_device_retry_new (FP_DEVICE_RETRY_CENTER_FINGER));
       return;
     }
-  g_task_return_pointer (task, g_steal_pointer (&feats), (GDestroyNotify) g_bytes_unref);
+  g_task_return_pointer (task, g_steal_pointer (&view), (GDestroyNotify) g_bytes_unref);
   return;
 
 fail:
@@ -192,11 +187,11 @@ start_capture (FpiDeviceGoodix521d *self, gboolean wait_lift, GAsyncReadyCallbac
 static GBytes *
 finish_capture (FpDevice *dev, GAsyncResult *res, GError **error)
 {
-  GBytes *feats = g_task_propagate_pointer (G_TASK (res), error);
+  GBytes *view = g_task_propagate_pointer (G_TASK (res), error);
 
-  fpi_device_report_finger_status (dev, feats ? FP_FINGER_STATUS_PRESENT
-                                              : FP_FINGER_STATUS_NONE);
-  return feats;
+  fpi_device_report_finger_status (dev, view ? FP_FINGER_STATUS_PRESENT
+                                             : FP_FINGER_STATUS_NONE);
+  return view;
 }
 
 static gboolean
@@ -207,7 +202,7 @@ is_retry (const GError *e)
 
 /* --------------------------------------------------------------- match */
 
-static guint
+static float
 score_print (FpPrint *print, GBytes *probe)
 {
   g_autoptr(GVariant) data = NULL;
@@ -215,20 +210,23 @@ score_print (FpPrint *print, GBytes *probe)
   GVariantIter iter;
   GVariant *child;
   guint16 version;
-  guint best = 0;
+  float best = 0;
 
   g_object_get (print, "fpi-data", &data, NULL);
   if (!data || !g_variant_is_of_type (data, G_VARIANT_TYPE (TEMPLATE_TYPE)))
     return 0;
   g_variant_get (data, "(q@aay)", &version, &blobs);
   if (version != TEMPLATE_VERSION)
-    return 0;
+    {
+      fp_warn ("print enrolled with another version of this driver; enrol the finger again");
+      return 0;
+    }
   g_variant_iter_init (&iter, blobs);
   while ((child = g_variant_iter_next_value (&iter)))
     {
       g_autoptr(GBytes) b = g_variant_get_data_as_bytes (child);
 
-      best = MAX (best, g521d_features_score (b, probe));
+      best = MAX (best, g521d_view_score (b, probe, NULL));
       g_variant_unref (child);
     }
   return best;
@@ -282,7 +280,7 @@ dev_close (FpDevice *dev)
   FpiDeviceGoodix521d *self = FPI_DEVICE_GOODIX521D (dev);
 
   g_clear_pointer (&self->session, g521d_session_free);
-  g_clear_pointer (&self->enroll_feats, g_ptr_array_unref);
+  g_clear_pointer (&self->enroll_views, g_ptr_array_unref);
   fpi_device_close_complete (dev, NULL);
 }
 
@@ -308,10 +306,10 @@ enroll_finish (FpiDeviceGoodix521d *self)
   FpPrint *print;
 
   g_variant_builder_init (&b, G_VARIANT_TYPE ("aay"));
-  for (guint i = 0; i < self->enroll_feats->len; i++)
+  for (guint i = 0; i < self->enroll_views->len; i++)
     g_variant_builder_add_value (&b, g_variant_new_from_bytes (
                                    G_VARIANT_TYPE_BYTESTRING,
-                                   g_ptr_array_index (self->enroll_feats, i), TRUE));
+                                   g_ptr_array_index (self->enroll_views, i), TRUE));
 
   fpi_device_get_enroll_data (dev, &print);
   fpi_print_set_type (print, FPI_PRINT_RAW);
@@ -319,19 +317,24 @@ enroll_finish (FpiDeviceGoodix521d *self)
   g_object_set (print, "fpi-data",
                 g_variant_new ("(q@aay)", TEMPLATE_VERSION, g_variant_builder_end (&b)),
                 NULL);
-  g_clear_pointer (&self->enroll_feats, g_ptr_array_unref);
+  g_clear_pointer (&self->enroll_views, g_ptr_array_unref);
   fpi_device_enroll_complete (dev, g_object_ref (print), NULL);
 }
 
-/* Best score of a new press against the stages stored so far. */
-static guint
-best_enrolled (FpiDeviceGoodix521d *self, GBytes *feats)
+/* Share of the image that a new press has in common with the stage closest to it. */
+static float
+enrolled_overlap (FpiDeviceGoodix521d *self, GBytes *view)
 {
-  guint best = 0;
+  float most = 0;
 
-  for (guint i = 0; i < self->enroll_feats->len; i++)
-    best = MAX (best, g521d_features_score (g_ptr_array_index (self->enroll_feats, i), feats));
-  return best;
+  for (guint i = 0; i < self->enroll_views->len; i++)
+    {
+      float overlap;
+
+      if (g521d_view_score (g_ptr_array_index (self->enroll_views, i), view, &overlap) > ACCEPT_SCORE)
+        most = MAX (most, overlap);
+    }
+  return most;
 }
 
 static void
@@ -340,43 +343,43 @@ enroll_cb (GObject *src, GAsyncResult *res, gpointer user_data)
   FpiDeviceGoodix521d *self = FPI_DEVICE_GOODIX521D (src);
   FpDevice *dev = FP_DEVICE (src);
   GError *error = NULL;
-  GBytes *feats = finish_capture (dev, res, &error);
+  GBytes *view = finish_capture (dev, res, &error);
 
   (void) user_data;
-  if (!feats)
+  if (!view)
     {
       if (is_retry (error))
         {
-          fpi_device_enroll_progress (dev, self->enroll_feats->len, NULL, error);
+          fpi_device_enroll_progress (dev, self->enroll_views->len, NULL, error);
           start_capture (self, TRUE, enroll_cb);
           return;
         }
-      g_clear_pointer (&self->enroll_feats, g_ptr_array_unref);
+      g_clear_pointer (&self->enroll_views, g_ptr_array_unref);
       fpi_device_enroll_complete (dev, NULL, error);
       return;
     }
 
-  if (self->enroll_feats->len >= CENTRE_STAGES)
+  if (self->enroll_views->len >= CENTRE_STAGES)
     {
-      guint best = best_enrolled (self, feats);
+      float overlap = enrolled_overlap (self, view);
 
-      fp_dbg ("enroll stage %u: best vs stored %u (new area if <= %d)",
-              self->enroll_feats->len + 1, best, NOVEL_MAX);
-      if (best > NOVEL_MAX)
+      fp_dbg ("enroll stage %u: %.0f%% in common with a stored touch (new area if <= %.0f%%)",
+              self->enroll_views->len + 1, 100 * overlap, 100 * MAX_ENROLL_OVERLAP);
+      if (overlap > MAX_ENROLL_OVERLAP)
         {
-          g_bytes_unref (feats);
+          g_bytes_unref (view);
           error = fpi_device_retry_new_msg (FP_DEVICE_RETRY_REMOVE_FINGER,
                                             "Move your finger slightly");
-          fpi_device_enroll_progress (dev, self->enroll_feats->len, NULL, error);
+          fpi_device_enroll_progress (dev, self->enroll_views->len, NULL, error);
           start_capture (self, TRUE, enroll_cb);
           return;
         }
     }
-  g_ptr_array_add (self->enroll_feats, feats);
-  if (self->enroll_feats->len == CENTRE_STAGES)
+  g_ptr_array_add (self->enroll_views, view);
+  if (self->enroll_views->len == CENTRE_STAGES)
     fp_info ("centre done: now move your finger slightly between touches");
-  fpi_device_enroll_progress (dev, self->enroll_feats->len, NULL, NULL);
-  if (self->enroll_feats->len >= NR_ENROLL_STAGES)
+  fpi_device_enroll_progress (dev, self->enroll_views->len, NULL, NULL);
+  if (self->enroll_views->len >= NR_ENROLL_STAGES)
     enroll_finish (self);
   else
     start_capture (self, TRUE, enroll_cb);
@@ -393,8 +396,8 @@ dev_enroll (FpDevice *dev)
       fpi_device_enroll_complete (dev, NULL, error);
       return;
     }
-  g_clear_pointer (&self->enroll_feats, g_ptr_array_unref);
-  self->enroll_feats = g_ptr_array_new_with_free_func ((GDestroyNotify) g_bytes_unref);
+  g_clear_pointer (&self->enroll_views, g_ptr_array_unref);
+  self->enroll_views = g_ptr_array_new_with_free_func ((GDestroyNotify) g_bytes_unref);
   start_capture (self, FALSE, enroll_cb);
 }
 
@@ -407,7 +410,7 @@ verify_cb (GObject *src, GAsyncResult *res, gpointer user_data)
   GError *error = NULL;
   g_autoptr(GBytes) probe = finish_capture (dev, res, &error);
   FpPrint *print;
-  guint score;
+  float score;
 
   (void) user_data;
   if (!probe)
@@ -423,8 +426,8 @@ verify_cb (GObject *src, GAsyncResult *res, gpointer user_data)
     }
   fpi_device_get_verify_data (dev, &print);
   score = score_print (print, probe);
-  fp_info ("verify score %u (accept > %d)", score, ACCEPT_INLIERS);
-  fpi_device_verify_report (dev, score > ACCEPT_INLIERS ? FPI_MATCH_SUCCESS : FPI_MATCH_FAIL,
+  fp_info ("verify score %.1f (accept > %.1f)", score, ACCEPT_SCORE);
+  fpi_device_verify_report (dev, score > ACCEPT_SCORE ? FPI_MATCH_SUCCESS : FPI_MATCH_FAIL,
                             NULL, NULL);
   fpi_device_verify_complete (dev, NULL);
 }
@@ -437,7 +440,7 @@ identify_cb (GObject *src, GAsyncResult *res, gpointer user_data)
   g_autoptr(GBytes) probe = finish_capture (dev, res, &error);
   GPtrArray *prints;
   FpPrint *match = NULL;
-  guint best = 0;
+  float best = 0;
 
   (void) user_data;
   if (!probe)
@@ -455,16 +458,16 @@ identify_cb (GObject *src, GAsyncResult *res, gpointer user_data)
   for (guint i = 0; i < prints->len; i++)
     {
       FpPrint *p = g_ptr_array_index (prints, i);
-      guint s = score_print (p, probe);
+      float s = score_print (p, probe);
 
-      fp_dbg ("identify: print %u score %u", i, s);
-      if (s > ACCEPT_INLIERS && s > best)
+      fp_dbg ("identify: print %u score %.1f", i, s);
+      if (s > ACCEPT_SCORE && s > best)
         {
           best = s;
           match = p;
         }
     }
-  fp_info ("identify best score %u (accept > %d)", best, ACCEPT_INLIERS);
+  fp_info ("identify best score %.1f (accept > %.1f)", best, ACCEPT_SCORE);
   fpi_device_identify_report (dev, match, NULL, NULL);
   fpi_device_identify_complete (dev, NULL);
 }
@@ -508,7 +511,7 @@ fpi_device_goodix521d_finalize (GObject *obj)
   FpiDeviceGoodix521d *self = FPI_DEVICE_GOODIX521D (obj);
 
   g_clear_pointer (&self->session, g521d_session_free);
-  g_clear_pointer (&self->enroll_feats, g_ptr_array_unref);
+  g_clear_pointer (&self->enroll_views, g_ptr_array_unref);
   G_OBJECT_CLASS (fpi_device_goodix521d_parent_class)->finalize (obj);
 }
 

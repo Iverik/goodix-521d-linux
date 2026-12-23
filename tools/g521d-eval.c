@@ -13,13 +13,15 @@
 #define PIX 5120
 
 static int
-cmp_uint (const void *a, const void *b)
+cmp_float (const void *a, const void *b)
 {
-  return (int) *(const guint *) a - (int) *(const guint *) b;
+  float x = *(const float *) a, y = *(const float *) b;
+
+  return (x > y) - (x < y);
 }
 
 static double
-pctl (guint *v, gsize n, double p)
+pctl (float *v, gsize n, double p)
 {
   double idx = p / 100.0 * (n - 1);
   gsize lo = (gsize) idx, hi = MIN (lo + 1, n - 1);
@@ -73,7 +75,7 @@ main (int argc, char **argv)
       g521d_log_active (frames + (gsize) i * PIX, logs + (gsize) i * G521D_ACTIVE_PIXELS);
     }
 
-  GBytes **feat = g_new0 (GBytes *, n);
+  GBytes **view = g_new0 (GBytes *, n);
   float fpn[G521D_ACTIVE_PIXELS];
   for (guint32 i = 0; i < n; i++)
     {
@@ -89,31 +91,32 @@ main (int argc, char **argv)
           }
       for (int p = 0; p < G521D_ACTIVE_PIXELS; p++)
         fpn[p] /= cnt;
-      feat[i] = g521d_features_extract (frames + (gsize) i * PIX, fpn);
+      view[i] = g521d_view_new (frames + (gsize) i * PIX, fpn);
       if (pgm_dir)
         {
-          int w, h;
-          g_autofree guint8 *img = g521d_preprocess_u8 (frames + (gsize) i * PIX, fpn, &w, &h);
-          g_autofree char *hdr = g_strdup_printf ("P5\n%d %d\n255\n", w, h);
           g_autofree char *path = g_strdup_printf ("%s/press%02u.pgm", pgm_dir, i);
-          g_autoptr(GString) s = g_string_new (hdr);
-          g_string_append_len (s, (const char *) img, (gssize) w * h);
+          g_autoptr(GString) s = g_string_new (NULL);
+          const guint8 *image = (const guint8 *) g_bytes_get_data (view[i], NULL) + 12;
+
+          g_string_append_printf (s, "P5\n%d %d\n255\n", G521D_ACTIVE_COLS, G521D_ACTIVE_ROWS);
+          for (int p = 0; p < G521D_ACTIVE_PIXELS; p++)
+            g_string_append_c (s, (gchar) (image[p] ^ 0x80));  /* i8 -> u8 */
           g_file_set_contents (path, s->str, s->len, NULL);
         }
     }
-  g_print ("keypoints:");
+  g_print ("ridge contrast:");
   for (guint32 i = 0; i < n; i++)
-    g_print (" %u", g521d_features_count (feat[i]));
+    g_print (" %.3f", g521d_view_contrast (view[i]));
   g_print ("\n");
 
-  g_autofree guint *S = g_new0 (guint, (gsize) n * n);
-  g_autofree guint *gen = g_new (guint, n * n);
-  g_autofree guint *imp = g_new (guint, n * n);
+  g_autofree float *S = g_new0 (float, (gsize) n * n);
+  g_autofree float *gen = g_new (float, (gsize) n * n);
+  g_autofree float *imp = g_new (float, (gsize) n * n);
   gsize ng = 0, ni = 0;
   for (guint32 i = 0; i < n; i++)
     for (guint32 j = i + 1; j < n; j++)
       {
-        guint s = g521d_features_score (feat[i], feat[j]);
+        float s = g521d_view_score (view[i], view[j], NULL);
 
         S[i * n + j] = S[j * n + i] = s;
         if (label[i] == label[j])
@@ -121,22 +124,22 @@ main (int argc, char **argv)
         else
           imp[ni++] = s;
       }
-  qsort (gen, ng, sizeof *gen, cmp_uint);
-  qsort (imp, ni, sizeof *imp, cmp_uint);
-  guint imax = imp[ni - 1];
+  qsort (gen, ng, sizeof *gen, cmp_float);
+  qsort (imp, ni, sizeof *imp, cmp_float);
+  float imax = imp[ni - 1];
   gsize below = 0;
   for (gsize k = 0; k < ng; k++)
     below += gen[k] <= imax;
   g_print ("genuine n=%zu pctl 5/25/50: %.1f %.1f %.1f\n", ng,
            pctl (gen, ng, 5), pctl (gen, ng, 25), pctl (gen, ng, 50));
-  g_print ("impostor n=%zu max/99/95: %u %.1f %.1f\n", ni, imax,
+  g_print ("impostor n=%zu max/99/95: %.1f %.1f %.1f\n", ni, imax,
            pctl (imp, ni, 99), pctl (imp, ni, 95));
-  g_print ("pairwise FRR at >%u: %.1f%%\n", imax, 100.0 * below / ng);
+  g_print ("pairwise FRR at >%.1f: %.1f%%\n", imax, 100.0 * below / ng);
 
   /* best-of-N enrolled, random subsets (fixed seed), like the Python check */
   GRand *rng = g_rand_new_with_seed (0);
   const guint enr_sizes[] = { 5, 9 };
-  const guint thrs[] = { 6, 8, 10, 12 };
+  const float thrs[] = { 22.5, 24.5, 26.5, 28.5 };
   for (gsize e = 0; e < G_N_ELEMENTS (enr_sizes); e++)
     for (gsize t = 0; t < G_N_ELEMENTS (thrs); t++)
       {
@@ -151,7 +154,7 @@ main (int argc, char **argv)
                 same[ns++] = j;
             for (int trial = 0; trial < 20; trial++)
               {
-                guint best = 0;
+                float best = 0;
 
                 for (guint k = 0; k < ns; k++)  /* partial Fisher-Yates */
                   {
@@ -165,12 +168,12 @@ main (int argc, char **argv)
                 trials++;
               }
           }
-        g_print ("enrolled=%u accept if >%u: FRR=%.1f%%\n", enr_sizes[e], thrs[t],
+        g_print ("enrolled=%u accept if >%.1f: FRR=%.1f%%\n", enr_sizes[e], thrs[t],
                  100.0 * rejects / trials);
       }
   g_rand_free (rng);
   for (guint32 i = 0; i < n; i++)
-    g_bytes_unref (feat[i]);
-  g_free (feat);
+    g_bytes_unref (view[i]);
+  g_free (view);
   return 0;
 }

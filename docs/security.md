@@ -22,10 +22,10 @@ The firmware reports `sha256(key)` in plaintext before the handshake. The driver
 
 ## Matching
 
-- The accept threshold is more than 7 RANSAC inliers. With one frame per press, the highest wrong-finger score seen is 6: 5 over 80 live touches on one sensor, and 6 over 38 replayed touches on another person's. That is a small sample from two people.
+- The accept threshold is a score of more than 26.5. On public fingerprints cut to this sensor's area, 8 of 130,338 touches of another finger pass it, about 1 in 16,000 against 15 stored touches. Two of the 80 fingers look alike in one spot and account for 3 of the 8, so for an unlucky pair of people the rate is higher.
 - Verify takes the best score over 16 enrolled presses. Identify takes the best over all enrolled prints. So the per-attempt false-accept rate is higher than the per-pair rate, and it grows with the number of fingers you enrol.
 - The driver does no rate limiting of its own. It relies on `pam_fprintd` (`max-tries=1` on Ubuntu) and the desktop's retry behaviour.
-- Templates are SIFT keypoints and descriptors (about 26 KB per press) stored by fprintd under `/var/lib/fprint/<user>/`. They are biometric data.
+- Templates are contrast-normalised images of the enrolled presses (4.8 KB each), stored by fprintd under `/var/lib/fprint/<user>/`, which only root can read. They are biometric data: whoever reads them sees the ridges.
 
 ## Review, December 2026
 
@@ -36,7 +36,7 @@ Before release, the driver was reviewed in a fresh session that did not see the 
 | Medium | A missing key file made the module fall back to the public all-zero key, which a fake device can use. | Fixed. A missing key is now an error. The zero key needs an explicit file of 32 zero bytes and logs a warning on every session. |
 | Medium | The old R&D installer deleted the installed key when run without a source copy. | Fixed. `install.sh` never deletes the key. Only `uninstall --unpair` does, after restoring the stock key on the sensor. |
 | Low | The KDE PAM script inlined `common-auth` minus `pam_fprintd` without adjusting `[success=N]` jumps, which could misroute a customised stack. | Fixed. It writes a fixed password-only stack and refuses if `common-auth` contains modules it does not know. |
-| Low | A C++ exception escaping the matcher (corrupt template, OpenCV error) would abort fprintd. | Fixed. Every exported matcher function catches and fails closed. Template parsing rejects impossible counts and non-finite coordinates. |
+| Low | A C++ exception escaping the matcher (corrupt template, OpenCV error) would abort fprintd. | Fixed. The matcher is now plain C, and a template of the wrong size or without its magic scores 0. |
 | Low | Calibration tool: out-of-bounds read on a short dataset, NaN output with `--presses 0`, file and directory created world-readable. | Fixed. The length is checked first, at least 10 presses are required, and the file is 0600 in a 0700 directory. The driver also rejects non-finite calibration values. |
 | Low | The udev `uaccess` rule lets any process in your session erase the sensor. | Development only. Moved to `research/udev/` with a warning; not installed. |
 | Low | A user-readable copy of the key (the R&D `secrets/` directory) gives the key to anything running as that user. | Documented. The installer generates the key directly into the root-only directory. |
@@ -48,7 +48,7 @@ Checked and found sound:
 
 - **Device parsers.** Pack and protocol lengths are bounded before use, the ACK and key-hash replies are length-checked, USB reads are capped at 64 KiB, and the image record must be exactly 7,684 decrypted bytes into a fixed buffer.
 - **No plaintext image path.** Images are only accepted from `SSL_read` on the encrypted channel. A truncated or closed stream is an error.
-- **Errors fail closed.** Bad templates score 0, captures with fewer than 60 keypoints are retried, and no error path accepts a match.
+- **Errors fail closed.** Bad templates score 0, captures with hardly any ridge contrast are retried, and no error path accepts a match.
 - **`g521d-pair` file and firmware handling.**
   - It creates the key with `O_EXCL|O_NOFOLLOW`, mode 0600, and fsyncs it before touching the device.
   - It checks the firmware's SHA-256 before anything is erased.

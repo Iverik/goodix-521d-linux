@@ -77,15 +77,15 @@ test_templates (void)
   g_autoptr(GBytes) good = NULL;
   gsize glen;
   const guint8 *g;
-  guint n = iters / 20;
+  guint n = iters / 100;   /* two intact templates take long to compare under ASan */
 
   for (int i = 0; i < G521D_PIXELS; i++)   /* ridge-like stripes + noise */
     frame[i] = 1800 + 400 * sin ((i % G521D_COLS) * 0.9 + (i / G521D_COLS) * 0.3)
                + g_rand_double_range (r, -50, 50);
-  good = g521d_features_extract (frame, fpn);
+  good = g521d_view_new (frame, fpn);
   g_assert_nonnull (good);
   g = g_bytes_get_data (good, &glen);
-  g_assert_cmpuint (g521d_features_score (good, good), >, 0);
+  g_assert_cmpfloat (g521d_view_score (good, good, NULL), >, 0);
 
   for (guint i = 0; i < n; i++)
     {
@@ -102,9 +102,9 @@ test_templates (void)
       else
         fill (r, buf, len);
       bad = g_bytes_new (buf, len);
-      g521d_features_count (bad);
-      g521d_features_score (bad, good);
-      g521d_features_score (good, bad);
+      g521d_view_contrast (bad);
+      g521d_view_score (bad, good, NULL);
+      g521d_view_score (good, bad, NULL);
     }
 }
 

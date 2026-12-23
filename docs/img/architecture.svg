@@ -32,7 +32,7 @@
   <text x="60" y="268" class="s">OpenSSL TLS 1.2 PSK server</text>
   <rect x="250" y="228" width="186" height="56" rx="6" fill="#161b22" stroke="#30363d"/>
   <text x="262" y="250" class="t" style="font-size:13px">Matcher</text>
-  <text x="262" y="268" class="s">SIFT + RANSAC (OpenCV)</text>
+  <text x="262" y="268" class="s">whole-image correlation</text>
   <rect x="48" y="294" width="388" height="52" rx="6" fill="#161b22" stroke="#30363d"/>
   <text x="60" y="315" class="t" style="font-size:13px">Image pipeline</text>
   <text x="60" y="333" class="s">64×80 frames → log flat-field (per-device FPN) → coverage gate</text>

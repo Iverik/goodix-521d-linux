@@ -47,7 +47,7 @@ This driver differs in three ways:
 ### From a release
 
 ```sh
-sudo apt install fprintd libfprint-2-tod1 libgusb2a libopencv-features2d410 libopencv-calib3d410 curl 7zip
+sudo apt install fprintd libfprint-2-tod1 libgusb2a curl 7zip
 curl -LO https://github.com/Iverik/goodix-521d-linux/releases/latest/download/goodix521d-ubuntu26.04-amd64.tar.gz
 tar xf goodix521d-ubuntu26.04-amd64.tar.gz && cd goodix521d-*/
 sudo scripts/install.sh
@@ -56,9 +56,8 @@ sudo scripts/install.sh
 ### From source
 
 ```sh
-sudo apt install meson ninja-build pkg-config gcc g++ libgio-2.0-dev libgusb-dev libssl-dev \
-  libfprint-2-dev libfprint-2-tod-dev libopencv-core-dev libopencv-imgproc-dev \
-  libopencv-features2d-dev libopencv-calib3d-dev fprintd curl 7zip
+sudo apt install meson ninja-build pkg-config gcc libgio-2.0-dev libgusb-dev libssl-dev \
+  libfprint-2-dev libfprint-2-tod-dev fprintd curl 7zip
 git clone https://github.com/Iverik/goodix-521d-linux && cd goodix-521d-linux
 meson setup build && meson compile -C build && meson test -C build
 sudo scripts/install.sh
@@ -108,7 +107,9 @@ Most of this had to be reverse engineered from ASUS's Windows driver (`Wbdi.dll`
 
 **Frame geometry.** Upstream decodes frames as 80×64. They are 64 columns × 80 rows with a one-pixel dead border, 62×78 active. Decoded the wrong way round, ridges shear into noise, which is why earlier attempts concluded the image was unusable.
 
-**Scan modes and calibration.** Finger mode saturates with no finger present (97% clipped) and is in range with one, so an empty-sensor baseline is useless. Fixed-pattern noise is instead estimated as the mean log-frame over many presses of several different fingers, which averages the ridges away. Matching then uses SIFT keypoints with RANSAC; 62×78 px is too small for minutiae.
+**Scan modes and calibration.** Finger mode saturates with no finger present (97% clipped) and is in range with one, so an empty-sensor baseline is useless. Fixed-pattern noise is instead estimated as the mean log-frame over many presses of several different fingers, which averages the ridges away.
+
+**Matching.** 62×78 px is too small for minutiae, so whole images are compared: two presses are laid over each other in every shift and rotation, and the alignment with the best correlation is scored by how well the phases of the ridges agree there. Correlation alone is not enough, because parallel ridges line up on any finger.
 
 **Key wrapping.** The MCU accepts a new key only in IAP (update) mode, wrapped in what the Windows driver calls a "white-box" format. Emulating `SecWhiteEncrypt` under Unicorn showed it is ordinary crypto with constants embedded in the DLL:
 
@@ -138,10 +139,18 @@ The firmware is proprietary, so this repository does not include it. [`scripts/f
 
 ## Matching performance
 
-Measured on two people's fingers at most, so treat these as a sanity check rather than a FAR figure:
+The accept threshold comes from public fingerprints: 80 fingers of FVC2000, 2002 and 2004, cut to this sensor's area. The same touches were given to the SIFT matcher that versions up to 0.1.2 used:
 
-- Wrong finger, one frame per press: highest score 5 inliers over 80 live touches on one sensor, and 6 over 38 replayed touches on another person's. The accept threshold is more than 7.
-- Right finger, after two-phase enrolment: 6 of 6 live attempts accepted, scores 27 to 38.
+| | Now | Up to 0.1.2 |
+|---|---|---|
+| Touches of another finger accepted | 8 of 130,338 (1 in 16,000) | 77 of 130,338 (1 in 1,700) |
+| Touches of the right finger recognised | 52% | 31% |
+
+Those databases contain deliberately difficult prints. On a sensor (one person, a Zephyrus G15 GA503QM, two enrolments 90 minutes apart, every touch compared with both):
+
+- Right finger: 46 of 52 comparisons accepted, 39 with the SIFT matcher.
+- Wrong finger: none of 76 accepted. The highest score is 22.7, the threshold 26.5.
+- Not measured yet: several people, other days, dry or wet fingers.
 - Misses happen when a touch lands outside the enrolled area. Touches that cover less than 92% of the sensor are rejected and retried before matching.
 
 No liveness detection. A fake finger moulded from a lifted print would probably work, as it does on most laptop readers.
@@ -166,7 +175,7 @@ Without `--unpair` the sensor stays paired with the key in `/var/lib/fprint/good
 ## Roadmap
 
 - [ ] Reports from other laptops with a `521d`, and calibration tuning if other units differ.
-- [ ] Submit upstream to libfprint as a native driver. The OpenCV dependency is the main obstacle; libfprint's SIGFM work is the likely route.
+- [ ] Submit upstream to libfprint as a native driver. The matcher no longer needs OpenCV, which was the main obstacle.
 - [ ] Package as a `.deb` with a postinst that runs pairing and calibration.
 - [ ] Upgrade path for sensors already flashed to `10019` by goodix-fp-dump (`10034` is newer, so this is an upgrade, not a downgrade).
 - [ ] Recalibration in the background from accepted verify touches, and template updates from them.
