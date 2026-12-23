@@ -30,7 +30,6 @@
 #define ACCEPT_INLIERS       7
 #define MIN_KEYPOINTS        60   /* fewer = partial/poor press, ask to retry */
 #define MAX_UNCOVERED        0.08 /* fraction of 6x6 blocks not under the finger */
-#define FRAMES_PER_PRESS     2
 #define TEMPLATE_VERSION     1
 #define TEMPLATE_TYPE        "(qaay)"
 #define CALIBRATION_ENV      "G521D_CALIBRATION"
@@ -103,11 +102,11 @@ ensure_session (FpiDeviceGoodix521d *self, GCancellable *c, GError **error)
   return TRUE;
 }
 
-/* Debug: with G521D_DUMP_DIR set, save each press's averaged raw frame
+/* Debug: with G521D_DUMP_DIR set, save each press's raw frame
  * (float32[5120], row stride 64) for offline analysis. Contains biometric
  * data: keep it out of version control. */
 static void
-dump_frame (const float *avg)
+dump_frame (const float *frame)
 {
   const char *dir = g_getenv ("G521D_DUMP_DIR");
   g_autofree char *path = NULL;
@@ -116,7 +115,7 @@ dump_frame (const float *avg)
   if (!dir || !*dir)
     return;
   path = g_strdup_printf ("%s/press-%" G_GINT64_FORMAT ".f32", dir, g_get_real_time ());
-  if (!g_file_set_contents (path, (const char *) avg, sizeof (float) * G521D_PIXELS, &error))
+  if (!g_file_set_contents (path, (const char *) frame, sizeof (float) * G521D_PIXELS, &error))
     fp_warn ("dump failed: %s", error->message);
   else
     fp_dbg ("dumped %s", path);
@@ -130,7 +129,7 @@ capture_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *
   gboolean wait_lift = GPOINTER_TO_INT (task_data);
   g_autoptr(GError) error = NULL;
   g_autoptr(GBytes) feats = NULL;
-  g_autofree float *avg = g_new0 (float, G521D_PIXELS);
+  g_autofree float *frame = g_new (float, G521D_PIXELS);
   guint16 px[G521D_PIXELS];
 
   if (!ensure_session (self, c, &error))
@@ -139,23 +138,22 @@ capture_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *
     goto fail;
   if (!g521d_session_wait_finger (self->session, TRUE, c, &error))
     goto fail;
-  for (int f = 0; f < FRAMES_PER_PRESS; f++)
-    {
-      if (!g521d_session_grab (self->session, G521D_MODE_FINGER, px, c, &error))
-        goto fail;
-      for (int i = 0; i < G521D_PIXELS; i++)
-        avg[i] += px[i] / (float) FRAMES_PER_PRESS;
-    }
+  /* One frame, not the mean of two: a finger that slides a few pixels
+   * between them smears the ridges of the mean. */
+  if (!g521d_session_grab (self->session, G521D_MODE_FINGER, px, c, &error))
+    goto fail;
+  for (int i = 0; i < G521D_PIXELS; i++)
+    frame[i] = px[i];
 
-  dump_frame (avg);
-  if (g521d_frame_uncovered (avg) > MAX_UNCOVERED)
+  dump_frame (frame);
+  if (g521d_frame_uncovered (frame) > MAX_UNCOVERED)
     {
-      fp_dbg ("partial touch: %.0f%% uncovered", 100 * g521d_frame_uncovered (avg));
+      fp_dbg ("partial touch: %.0f%% uncovered", 100 * g521d_frame_uncovered (frame));
       g_task_return_error (task, fpi_device_retry_new_msg (FP_DEVICE_RETRY_CENTER_FINGER,
                                                            "Cover the whole sensor"));
       return;
     }
-  feats = g521d_features_extract (avg, self->fpn);
+  feats = g521d_features_extract (frame, self->fpn);
   if (!feats)
     {
       g_set_error (&error, G521D_ERROR, G521D_ERROR_STATE, "feature extraction failed");

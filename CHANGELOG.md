@@ -24,6 +24,9 @@ All notable changes to this project. The format follows
 - The release workflow checked out the tag without git history (git was not
   yet installed in the container), so its "tag is on main" check could never
   pass.
+- A press was often not recognised when the finger slid a few pixels while it
+  was read: the driver matched the average of two frames, in which such a slide
+  smears the ridges. It now uses one frame.
 
 ### Changed
 - `install.sh` skips the fprintd reload, with a message, when systemd is not
