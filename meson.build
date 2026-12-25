@@ -1,5 +1,5 @@
 project('goodix-521d', 'c', 'cpp',
-  version: '0.1.1',
+  version: '0.1.2',
   meson_version: '>= 1.0',
   default_options: ['c_std=gnu11', 'cpp_std=c++17', 'warning_level=2', 'werror=true'])
 
