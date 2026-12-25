@@ -6,6 +6,8 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-25
+
 ### Added
 - Pull-request CI: sanitizer builds with a fuzz test for every parser of
   device and template bytes, an install/uninstall round trip of the release
@@ -43,6 +45,7 @@ All notable changes to this project. The format follows
 
 First public release.
 
-[Unreleased]: https://github.com/Iverik/goodix-521d-linux/compare/v0.1.1...dev
+[Unreleased]: https://github.com/Iverik/goodix-521d-linux/compare/v0.1.2...dev
+[0.1.2]: https://github.com/Iverik/goodix-521d-linux/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Iverik/goodix-521d-linux/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Iverik/goodix-521d-linux/releases/tag/v0.1.0
