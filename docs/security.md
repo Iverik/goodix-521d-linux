@@ -22,7 +22,7 @@ The firmware reports `sha256(key)` in plaintext before the handshake. The driver
 
 ## Matching
 
-- The accept threshold is more than 7 RANSAC inliers. The highest wrong-finger score seen is 4, across 700 offline pairs and 6 live attempts. That is a small sample from one person.
+- The accept threshold is more than 7 RANSAC inliers. With one frame per press, the highest wrong-finger score seen is 6: 5 over 80 live touches on one sensor, and 6 over 38 replayed touches on another person's. That is a small sample from two people.
 - Verify takes the best score over 16 enrolled presses. Identify takes the best over all enrolled prints. So the per-attempt false-accept rate is higher than the per-pair rate, and it grows with the number of fingers you enrol.
 - The driver does no rate limiting of its own. It relies on `pam_fprintd` (`max-tries=1` on Ubuntu) and the desktop's retry behaviour.
 - Templates are SIFT keypoints and descriptors (about 26 KB per press) stored by fprintd under `/var/lib/fprint/<user>/`. They are biometric data.

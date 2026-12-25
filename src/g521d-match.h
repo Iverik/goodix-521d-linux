@@ -24,7 +24,7 @@ void g521d_log_active (const float *frame /* 5120 */,
 
 /* Feature set of one press, serialized:
  *   "G521DF01" | u32 n | n x (f32 x, f32 y, u8 desc[128])  (little-endian)
- * frame: raw 64x80 (mean of the press's frames); fpn_log: active-area
+ * frame: one raw 64x80 frame of the press; fpn_log: active-area
  * log-domain fixed pattern (mean of g521d_log_active over many presses of
  * SEVERAL fingers). Returns NULL only on allocation-level failure. */
 GBytes *g521d_features_extract (const float *frame, const float *fpn_log);
