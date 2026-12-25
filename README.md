@@ -140,7 +140,7 @@ The firmware is proprietary, so this repository does not include it. [`scripts/f
 
 Measured on two people's fingers at most, so treat these as a sanity check rather than a FAR figure:
 
-- Wrong finger, one frame per press: highest score 5 inliers over 80 live touches on one sensor, and 6 over 66 replayed touches on another person's. The accept threshold is more than 7.
+- Wrong finger, one frame per press: highest score 5 inliers over 80 live touches on one sensor, and 6 over 38 replayed touches on another person's. The accept threshold is more than 7.
 - Right finger, after two-phase enrolment: 6 of 6 live attempts accepted, scores 27 to 38.
 - Misses happen when a touch lands outside the enrolled area. Touches that cover less than 92% of the sensor are rejected and retried before matching.
 
