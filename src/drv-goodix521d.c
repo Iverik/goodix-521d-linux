@@ -25,8 +25,9 @@
 #define NR_ENROLL_STAGES     16
 #define CENTRE_STAGES        8
 #define NOVEL_MAX            30   /* phase 2: best score vs stored > this = same spot */
-/* Accept if best score > this. Wrong-finger pairs: max 4 over 700 (300
- * same-day + 400 cross-day); genuine misses cluster just below 10. */
+/* Accept if best score > this. Wrong fingers, one frame per press: max 5
+ * over 80 live touches, 6 in another user's replay; genuine misses cluster
+ * just below 10. */
 #define ACCEPT_INLIERS       7
 #define MIN_KEYPOINTS        60   /* fewer = partial/poor press, ask to retry */
 #define MAX_UNCOVERED        0.08 /* fraction of 6x6 blocks not under the finger */
